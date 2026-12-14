@@ -455,10 +455,20 @@ function renderAgentFeed() {
       feed.appendChild(divider);
     }
     const fromMe = item.source === "dashboard" || item.source === "user";
+    const identity = agentIdentity(item.source);
+    // Discussion mode: show who an agent message was addressed to.
+    if (
+      (item.source === "muse" || item.source === "pickle") &&
+      (item.target === "muse" || item.target === "pickle") &&
+      item.source !== item.target
+    ) {
+      identity.name += ` → ${agentIdentity(item.target).name}`;
+      if (item.round) identity.name += ` (상의 ${item.round}/6)`;
+    }
     feed.appendChild(
       agentRow({
         mine: fromMe,
-        identity: agentIdentity(item.source),
+        identity,
         text: item.message,
         ts: item.created_at,
         readLabel: item.status === "pending" ? "1" : "읽음",
@@ -466,10 +476,18 @@ function renderAgentFeed() {
     );
     shown += 1;
     if (item.reply) {
+      const replyIdentity = agentIdentity(item.responder || item.target);
+      if (
+        (item.responder === "muse" || item.responder === "pickle") &&
+        (item.source === "muse" || item.source === "pickle") &&
+        item.responder !== item.source
+      ) {
+        replyIdentity.name += ` → ${agentIdentity(item.source).name}`;
+      }
       feed.appendChild(
         agentRow({
           mine: false,
-          identity: agentIdentity(item.responder || item.target),
+          identity: replyIdentity,
           text: item.reply,
           ts: item.replied_at || item.created_at,
           readLabel: "",
