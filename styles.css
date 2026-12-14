@@ -1,0 +1,176 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f4f5f7;
+  --panel: #ffffff;
+  --text: #1c1e21;
+  --muted: #65676b;
+  --border: #d9dce1;
+  --accent: #2563eb;
+  --accent-text: #ffffff;
+  --mine: #fee500;
+  --mine-text: #1c1e21;
+  --theirs: #ffffff;
+  --error: #b3261e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #16181d;
+    --panel: #1f222a;
+    --text: #e8eaed;
+    --muted: #9aa0a6;
+    --border: #343945;
+    --theirs: #262b35;
+    --error: #f2b8b5;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.brand-mark { font-size: 28px; }
+.brand h1 { font-size: 18px; margin: 0; }
+.status-line { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+
+.topbar-actions { display: flex; align-items: center; gap: 8px; }
+.user-email { font-size: 13px; color: var(--muted); }
+
+.layout {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.panel, .chat-panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 18px;
+}
+
+.panel h2 { margin-top: 0; font-size: 17px; }
+.panel label { display: block; margin: 14px 0; font-size: 14px; }
+.panel input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 15px;
+}
+
+.primary-button {
+  background: var(--accent);
+  color: var(--accent-text);
+  border: 0;
+  border-radius: 9px;
+  padding: 10px 18px;
+  font-size: 15px;
+  cursor: pointer;
+}
+.primary-button:disabled { opacity: 0.55; cursor: default; }
+
+.ghost-button {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+.error { color: var(--error); font-size: 14px; }
+
+.feed {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 320px;
+  max-height: 62vh;
+  overflow-y: auto;
+  padding: 4px 2px 12px;
+}
+
+.empty-feed { color: var(--muted); text-align: center; margin: auto; }
+
+.row { display: flex; flex-direction: column; max-width: 82%; }
+.row.mine { align-self: flex-end; align-items: flex-end; }
+.row.theirs { align-self: flex-start; align-items: flex-start; }
+
+.who { font-size: 12px; color: var(--muted); margin: 0 4px 4px; }
+
+.bubble {
+  padding: 10px 13px;
+  border-radius: 16px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 15px;
+}
+.row.mine .bubble { background: var(--mine); color: var(--mine-text); border-bottom-right-radius: 4px; }
+.row.theirs .bubble { background: var(--theirs); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+
+.meta { font-size: 11px; color: var(--muted); margin: 4px 4px 0; }
+
+.composer {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 10px;
+  align-items: end;
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+}
+
+.target-label { font-size: 13px; color: var(--muted); }
+.target-label select {
+  display: block;
+  margin-top: 6px;
+  padding: 10px 8px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+}
+
+#message-input {
+  width: 100%;
+  resize: vertical;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+}
+
+@media (max-width: 560px) {
+  .composer { grid-template-columns: 1fr auto; }
+  .target-label { grid-column: 1 / -1; }
+  .target-label select { width: 100%; }
+  .user-email { display: none; }
+}

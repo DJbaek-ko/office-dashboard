@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>비서실</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="config.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">🏢</span>
+      <div>
+        <h1>비서실</h1>
+        <p id="status-line" class="status-line">연결 상태를 확인하는 중…</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span id="user-email" class="user-email" hidden></span>
+      <button id="settings-button" type="button" class="ghost-button">설정</button>
+      <button id="logout-button" type="button" class="ghost-button" hidden>로그아웃</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section id="setup-panel" class="panel" hidden>
+      <h2>처음 설정</h2>
+      <p>
+        릴레이 서버 주소와 Google 클라이언트 ID를 입력해 주세요.
+        두 값 모두 비밀값이 아니며, 이 브라우저에만 저장됩니다.
+        공용 API 키는 절대 입력하지 마세요.
+      </p>
+      <form id="setup-form">
+        <label>
+          릴레이 서버 주소
+          <input id="relay-url-input" type="url" placeholder="https://office-relay.onrender.com" autocomplete="off" required />
+        </label>
+        <label>
+          Google 클라이언트 ID
+          <input id="google-client-id-input" type="text" placeholder="....apps.googleusercontent.com" autocomplete="off" required />
+        </label>
+        <button type="submit" class="primary-button">저장하고 시작하기</button>
+      </form>
+    </section>
+
+    <section id="login-panel" class="panel" hidden>
+      <h2>로그인</h2>
+      <p>허용된 Google 계정으로 로그인해 주세요.</p>
+      <div id="google-button"></div>
+      <p id="login-error" class="error" role="alert" hidden></p>
+    </section>
+
+    <section id="chat-panel" class="chat-panel" hidden>
+      <div id="feed" class="feed" aria-live="polite"></div>
+      <p id="chat-error" class="error" role="alert" hidden></p>
+      <form id="send-form" class="composer">
+        <label class="target-label">
+          지시 대상
+          <select id="target-select" aria-label="지시 대상">
+            <option value="pickle">🥒 피클AI</option>
+            <option value="muse" selected>🌧️ 메타 뮤즈 (비)</option>
+          </select>
+        </label>
+        <textarea
+          id="message-input"
+          rows="2"
+          maxlength="4000"
+          placeholder="메시지를 입력하세요"
+          aria-label="메시지"
+        ></textarea>
+        <button id="send-button" type="submit" class="primary-button">보내기</button>
+      </form>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
