@@ -8,6 +8,8 @@ const AGENTS = {
   muse: { label: "🌧️ 메타 뮤즈 (비)", name: "메타 뮤즈 (비)" },
 };
 const POLL_INTERVAL_MS = 25000;
+const AGENT_POLL_INTERVAL_MS = 28000;
+const AGENT_CLEARED_KEY = "office.agentClearedBefore";
 const SETTINGS_KEY = "office.settings";
 const TOKEN_KEY = "office.sessionToken";
 const EMAIL_KEY = "office.email";
@@ -255,6 +257,7 @@ function initGoogleButton() {
 
 function logout(message) {
   stopPolling();
+  stopAgentPolling();
   sessionStorage.removeItem(TOKEN_KEY);
   sessionStorage.removeItem(EMAIL_KEY);
   sessionStorage.removeItem(HISTORY_KEY);
@@ -278,6 +281,7 @@ function enterChat() {
   $("user-email").hidden = !email;
   renderFeed();
   startPolling();
+  if (!$("agent-view").hidden) startAgentPolling();
 }
 
 // ----- send ------------------------------------------------------------------
@@ -370,6 +374,215 @@ $("message-input").addEventListener("keydown", (event) => {
 });
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) pollReplies();
+});
+
+// ----- agent chat tab --------------------------------------------------------
+let agentPollTimer = null;
+let agentPolling = false;
+let agentItems = [];
+
+function agentIdentity(key) {
+  if (key === "pickle") return { avatar: "🥒", name: "피클AI" };
+  if (key === "muse") return { avatar: "🌧️", name: "메타 뮤즈 (비)" };
+  return { avatar: "🤖", name: key || "에이전트" };
+}
+
+function dateLabel(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("ko-KR", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    weekday: "long",
+  });
+}
+
+function agentRow({ mine, identity, text, ts, readLabel }) {
+  const row = document.createElement("div");
+  row.className = `agent-row ${mine ? "mine" : "theirs"}`;
+  if (!mine) {
+    const avatar = document.createElement("div");
+    avatar.className = "avatar";
+    avatar.textContent = identity.avatar;
+    row.appendChild(avatar);
+  }
+  const body = document.createElement("div");
+  body.className = "agent-body";
+  if (!mine) {
+    const name = document.createElement("p");
+    name.className = "agent-name";
+    name.textContent = identity.name;
+    body.appendChild(name);
+  }
+  const wrap = document.createElement("div");
+  wrap.className = "agent-bubble-wrap";
+  const bubble = document.createElement("div");
+  bubble.className = "agent-bubble";
+  bubble.textContent = text;
+  wrap.appendChild(bubble);
+  const meta = document.createElement("span");
+  meta.className = "agent-meta";
+  if (readLabel) {
+    const read = document.createElement("span");
+    read.className = readLabel === "1" ? "unread" : "";
+    read.textContent = readLabel;
+    meta.appendChild(read);
+  }
+  const time = document.createElement("span");
+  time.textContent = formatTime(ts);
+  meta.appendChild(time);
+  wrap.appendChild(meta);
+  body.appendChild(wrap);
+  row.appendChild(body);
+  return row;
+}
+
+function renderAgentFeed() {
+  const feed = $("agent-feed");
+  const clearedBefore = sessionStorage.getItem(AGENT_CLEARED_KEY) || "";
+  feed.innerHTML = "";
+  let lastDate = "";
+  let shown = 0;
+  for (const item of agentItems) {
+    if (clearedBefore && item.created_at <= clearedBefore) continue;
+    const label = dateLabel(item.created_at);
+    if (label && label !== lastDate) {
+      lastDate = label;
+      const divider = document.createElement("div");
+      divider.className = "date-divider";
+      divider.textContent = label;
+      feed.appendChild(divider);
+    }
+    const fromMe = item.source === "dashboard" || item.source === "user";
+    feed.appendChild(
+      agentRow({
+        mine: fromMe,
+        identity: agentIdentity(item.source),
+        text: item.message,
+        ts: item.created_at,
+        readLabel: item.status === "pending" ? "1" : "읽음",
+      })
+    );
+    shown += 1;
+    if (item.reply) {
+      feed.appendChild(
+        agentRow({
+          mine: false,
+          identity: agentIdentity(item.responder || item.target),
+          text: item.reply,
+          ts: item.replied_at || item.created_at,
+          readLabel: "",
+        })
+      );
+    }
+  }
+  if (!shown) {
+    const empty = document.createElement("p");
+    empty.className = "empty-feed";
+    empty.textContent = "아직 대화가 없습니다.";
+    feed.appendChild(empty);
+  }
+  feed.scrollTop = feed.scrollHeight;
+}
+
+async function pollAgentFeed() {
+  if (agentPolling || !sessionToken()) return;
+  agentPolling = true;
+  try {
+    const data = await api("/api/agent-chat/feed");
+    agentItems = data.items || [];
+    renderAgentFeed();
+    showError("agent-error", "");
+  } catch (err) {
+    if (err.status === 401) {
+      logout("세션이 만료되었습니다. 다시 로그인해 주세요.");
+    } else {
+      showError("agent-error", "대화를 불러오지 못했습니다. 잠시 후 다시 시도합니다.");
+    }
+  } finally {
+    agentPolling = false;
+  }
+}
+
+function startAgentPolling() {
+  stopAgentPolling();
+  pollAgentFeed();
+  agentPollTimer = setInterval(pollAgentFeed, AGENT_POLL_INTERVAL_MS);
+}
+
+function stopAgentPolling() {
+  if (agentPollTimer) clearInterval(agentPollTimer);
+  agentPollTimer = null;
+}
+
+function switchTab(agent) {
+  $("tab-direct").classList.toggle("active", !agent);
+  $("tab-agent").classList.toggle("active", agent);
+  $("tab-direct").setAttribute("aria-selected", String(!agent));
+  $("tab-agent").setAttribute("aria-selected", String(agent));
+  $("direct-view").hidden = agent;
+  $("agent-view").hidden = !agent;
+  if (agent) {
+    startAgentPolling();
+  } else {
+    stopAgentPolling();
+  }
+}
+
+$("tab-direct").addEventListener("click", () => switchTab(false));
+$("tab-agent").addEventListener("click", () => switchTab(true));
+
+$("agent-clear-button").addEventListener("click", () => {
+  // Screen-only cleanup: server data is never deleted.
+  const latest = agentItems.length
+    ? agentItems[agentItems.length - 1].created_at
+    : new Date().toISOString();
+  sessionStorage.setItem(AGENT_CLEARED_KEY, latest);
+  renderAgentFeed();
+});
+
+$("agent-send-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const input = $("agent-message-input");
+  const message = input.value.trim();
+  if (!message) return;
+  showError("agent-error", "");
+  $("agent-send-button").disabled = true;
+  try {
+    await api("/api/muse-chat/send", {
+      method: "POST",
+      body: {
+        message,
+        source: "dashboard",
+        target: "muse",
+        idempotency_key:
+          window.crypto && crypto.randomUUID ? crypto.randomUUID() : undefined,
+      },
+      timeoutMs: 70000,
+    });
+    input.value = "";
+    // The message (and later Muse's reply) stays in the feed,
+    // so 피클AI can read the same context via the feed API.
+    await pollAgentFeed();
+  } catch (err) {
+    if (err.status === 401) {
+      logout("세션이 만료되었습니다. 다시 로그인해 주세요.");
+    } else if (err.status === 429) {
+      showError("agent-error", "요청이 너무 많습니다. 잠시 후 다시 보내 주세요.");
+    } else {
+      showError("agent-error", `전송 실패: ${err.message}`);
+    }
+  } finally {
+    $("agent-send-button").disabled = false;
+  }
+});
+
+$("agent-message-input").addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+    event.preventDefault();
+    $("agent-send-form").requestSubmit();
+  }
 });
 
 boot();

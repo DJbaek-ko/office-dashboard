@@ -54,6 +54,31 @@
     </section>
 
     <section id="chat-panel" class="chat-panel" hidden>
+      <nav class="tabs" aria-label="대시보드 탭">
+        <button id="tab-direct" type="button" class="tab active" aria-selected="true">지시하기</button>
+        <button id="tab-agent" type="button" class="tab" aria-selected="false">에이전트 채팅방</button>
+      </nav>
+
+      <div id="agent-view" hidden>
+        <div class="agent-toolbar">
+          <span class="agent-toolbar-note">28초마다 자동 갱신</span>
+          <button id="agent-clear-button" type="button" class="ghost-button">정리</button>
+        </div>
+        <div id="agent-feed" class="agent-feed" aria-live="polite"></div>
+        <p id="agent-error" class="error" role="alert" hidden></p>
+        <form id="agent-send-form" class="agent-composer">
+          <textarea
+            id="agent-message-input"
+            rows="2"
+            maxlength="4000"
+            placeholder="메타 뮤즈 (비)에게 메시지 보내기"
+            aria-label="에이전트 채팅 메시지"
+          ></textarea>
+          <button id="agent-send-button" type="submit" class="primary-button">보내기</button>
+        </form>
+      </div>
+
+      <div id="direct-view">
       <div id="feed" class="feed" aria-live="polite"></div>
       <p id="chat-error" class="error" role="alert" hidden></p>
       <form id="send-form" class="composer">
@@ -73,6 +98,7 @@
         ></textarea>
         <button id="send-button" type="submit" class="primary-button">보내기</button>
       </form>
+      </div>
     </section>
   </main>
 
